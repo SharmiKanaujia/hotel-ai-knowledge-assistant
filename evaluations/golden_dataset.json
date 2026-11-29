@@ -1,0 +1,77 @@
+
+{
+  "dataset_version": "1.1",
+  "description": "Source-retrieval evaluation for Hotel AI Knowledge Assistant",
+  "cases": [
+    {
+      "id": "EVAL001",
+      "question": "Where can I leave my car?",
+      "expected_answer": "Parking is available.",
+      "expected_sources": ["parking.md"],
+      "category": "parking"
+    },
+    {
+      "id": "EVAL002",
+      "question": "Is parking available at the hotel?",
+      "expected_answer": "Parking is available.",
+      "expected_sources": ["parking.md"],
+      "category": "parking"
+    },
+    {
+      "id": "EVAL003",
+      "question": "Can guests park their vehicles?",
+      "expected_answer": "Parking is available.",
+      "expected_sources": ["parking.md"],
+      "category": "parking"
+    },
+    {
+      "id": "EVAL004",
+      "question": "What time can I check in?",
+      "expected_answer": "Check-in begins at 3:00 PM.",
+      "expected_sources": ["checkin.md"],
+      "category": "checkin"
+    },
+    {
+      "id": "EVAL005",
+      "question": "When do I have to check out?",
+      "expected_answer": "Check-out is at 11:00 AM.",
+      "expected_sources": ["checkin.md"],
+      "category": "checkout"
+    },
+    {
+      "id": "EVAL006",
+      "question": "What are the hotel's check-in and check-out times?",
+      "expected_answer": "Check-in begins at 3:00 PM and check-out is at 11:00 AM.",
+      "expected_sources": ["checkin.md"],
+      "category": "checkin_checkout"
+    },
+    {
+      "id": "EVAL007",
+      "question": "What time is breakfast served?",
+      "expected_answer": "Breakfast is available from 7:00 AM to 10:00 AM.",
+      "expected_sources": ["dining.md"],
+      "category": "dining"
+    },
+    {
+      "id": "EVAL008",
+      "question": "Where can I have breakfast?",
+      "expected_answer": "Breakfast is served in the hotel restaurant.",
+      "expected_sources": ["dining.md"],
+      "category": "dining"
+    },
+    {
+      "id": "EVAL009",
+      "question": "Does the hotel have a swimming pool?",
+      "expected_answer": "I could not find that information.",
+      "expected_sources": [],
+      "category": "unknown"
+     },
+     {
+      "id": "EVAL010",
+      "question": "Can I check in early at 10:00 AM?",
+      "expected_answer": "The hotel's stated check-in time begins at 3:00 PM. Early check-in availability is not specified.",
+      "expected_sources": ["checkin.md"],
+      "category": "unsupported_policy"
+     }
+  ]
+}
