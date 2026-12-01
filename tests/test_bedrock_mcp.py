@@ -2,7 +2,19 @@ import asyncio
 from unittest.mock import Mock
 
 from integrations.bedrock_mcp import answer_with_tools
+from integrations.bedrock_mcp import clean_model_answer
 
+
+def test_clean_model_answer():
+    raw = (
+        "<thinking>Internal model-generated text.</thinking>\n"
+        "There are 3 deluxe rooms available."
+    )
+
+    result = clean_model_answer(raw)
+
+    assert result == "There are 3 deluxe rooms available."
+    assert "<thinking>" not in result
 
 def test_bedrock_mcp_room_availability():
     # Simulate Bedrock requesting our MCP tool.
@@ -156,3 +168,55 @@ def test_bedrock_answers_without_tool():
 
     # No second Bedrock call should be necessary.
     assert bedrock.converse.call_count == 1
+
+
+def test_bedrock_removes_thinking_from_tool_answer():
+    first_response = {
+        "stopReason": "tool_use",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "toolUse": {
+                        "toolUseId": "test-tool-cleanup",
+                        "name": "check_room_availability",
+                        "input": {"room_type": "deluxe"},
+                    }
+                }],
+            }
+        },
+    }
+
+    second_response = {
+        "stopReason": "end_turn",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "text": (
+                        "<thinking>Using the room tool.</thinking>\n"
+                        "There are 3 deluxe rooms available."
+                    )
+                }],
+            }
+        },
+    }
+
+    bedrock = Mock()
+    bedrock.converse.side_effect = [
+        first_response,
+        second_response,
+    ]
+
+    result = asyncio.run(
+        answer_with_tools(
+            "How many deluxe rooms are available?",
+            bedrock,
+        )
+    )
+
+    assert result["answer"] == "There are 3 deluxe rooms available."
+    assert "<thinking>" not in result["answer"]
+    assert result["tool_used"] == "check_room_availability"
+    assert bedrock.converse.call_count == 2
+
