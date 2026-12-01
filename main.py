@@ -119,3 +119,54 @@ def ask_rag_demo(request: QuestionRequest):
         "answer": "I could not find that information.",
         "sources": []
     }
+
+
+
+@app.post("/ask/tools")
+def ask_with_tools(request: QuestionRequest):
+    # MCP is disabled unless explicitly enabled.
+    if os.getenv("ENABLE_MCP_TOOLS", "false").lower() != "true":
+        raise HTTPException(
+            status_code=503,
+            detail="MCP tool mode is disabled."
+        )
+
+    import asyncio
+    import boto3
+
+    from integrations.bedrock_mcp import answer_with_tools
+
+    try:
+        # Create the AWS client exactly once.
+        client = boto3.client(
+            "bedrock-runtime",
+            region_name=os.getenv(
+                "AWS_REGION", "ap-southeast-2"
+            ),
+        )
+
+        # Execute the Bedrock + MCP workflow.
+        result = asyncio.run(
+            answer_with_tools(request.question, client)
+        )
+
+    except Exception:
+        # Do not expose internal AWS/MCP errors to guests.
+        raise HTTPException(
+            status_code=502,
+            detail="AI tool service is temporarily unavailable."
+        ) from None
+
+    return {
+        "question": request.question,
+        "answer": result["answer"],
+        "tool_used": result["tool_used"],
+        "tool_data": result.get("tool_data"),
+        "demo_data": result["tool_used"] is not None,
+        "disclaimer": (
+            "Room availability and prices are fictional demo data."
+            if result["tool_used"] is not None
+            else None
+        ),
+    }
+
