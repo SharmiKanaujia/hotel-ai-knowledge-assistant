@@ -1,4 +1,4 @@
-
+import re
 import json
 import os
 
@@ -50,6 +50,15 @@ def extract_tool_data(result):
 
     raise RuntimeError("No valid MCP tool response")
 
+def clean_model_answer(text: str) -> str:
+    """Remove model thinking markup from guest-facing text."""
+    text = re.sub(
+        r"<thinking>.*?</thinking>",
+        "",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    return text.strip()
 
 async def answer_with_tools(question: str, bedrock_client):
     messages = [
@@ -82,11 +91,15 @@ async def answer_with_tools(question: str, bedrock_client):
 
     # No tool needed: return the model's normal answer.
     if not tool_requests:
-        return {
-            "answer": "".join(
+        answer = clean_model_answer(
+            "".join(
                 block.get("text", "")
                 for block in assistant_message["content"]
-            ).strip(),
+            )
+        )
+
+        return {
+            "answer": answer,
             "tool_used": None,
         }
 
@@ -158,11 +171,15 @@ async def answer_with_tools(question: str, bedrock_client):
 
     final_content = final_response["output"]["message"]["content"]
 
-    return {
-        "answer": "".join(
+    answer = clean_model_answer(
+        "".join(
             block.get("text", "")
             for block in final_content
-        ).strip(),
+        )
+    )
+
+    return {
+        "answer": answer,
         "tool_used": tool_name,
         "tool_data": data,
     }
