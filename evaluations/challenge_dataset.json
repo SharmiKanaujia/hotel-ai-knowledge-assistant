@@ -1,0 +1,47 @@
+
+{
+  "dataset_version": "1.0",
+  "description": "Additional challenge questions for reranker generalization",
+  "cases": [
+    {
+      "id": "CHALLENGE001",
+      "question": "Where can guests eat in the morning?",
+      "expected_chunk_ids": ["dining.md#chunk-2"]
+    },
+    {
+      "id": "CHALLENGE002",
+      "question": "Where can I check the breakfast schedule?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHALLENGE003",
+      "question": "Is breakfast served before 8 AM?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHALLENGE004",
+      "question": "What is the latest time to leave my room?",
+      "expected_chunk_ids": ["checkin.md#chunk-2"]
+    },
+    {
+      "id": "CHALLENGE005",
+      "question": "At what hour can I enter my room?",
+      "expected_chunk_ids": ["checkin.md#chunk-1"]
+    },
+    {
+      "id": "CHALLENGE006",
+      "question": "Which part of the hotel serves breakfast?",
+      "expected_chunk_ids": ["dining.md#chunk-2"]
+    },
+    {
+      "id": "CHALLENGE007",
+      "question": "Does breakfast finish at 10 AM?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHALLENGE008",
+      "question": "What are the restaurant's breakfast hours?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    }
+  ]
+}

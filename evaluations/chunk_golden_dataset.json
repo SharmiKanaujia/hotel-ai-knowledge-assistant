@@ -1,0 +1,58 @@
+
+{
+  "dataset_version": "1.0",
+  "description": "Chunk-level ranking evaluation for hotel knowledge",
+  "cases": [
+    {
+      "id": "CHUNK001",
+      "question": "What time is breakfast served?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHUNK002",
+      "question": "Where can I have breakfast?",
+      "expected_chunk_ids": ["dining.md#chunk-2"]
+    },
+    {
+      "id": "CHUNK003",
+      "question": "When do I have to check out?",
+      "expected_chunk_ids": ["checkin.md#chunk-2"]
+    },
+    {
+      "id": "CHUNK004",
+      "question": "What time can I check in?",
+      "expected_chunk_ids": ["checkin.md#chunk-1"]
+    },
+    {
+      "id": "CHUNK005",
+      "question": "When does breakfast begin?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHUNK006",
+      "question": "Is checkout at 11 AM?",
+      "expected_chunk_ids": ["checkin.md#chunk-2"]
+    },
+
+    {
+      "id": "CHUNK007",
+      "question": "Where can I find information about breakfast opening hours?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHUNK008",
+      "question": "What time does the hotel restaurant serve breakfast?",
+      "expected_chunk_ids": ["dining.md#chunk-1"]
+    },
+    {
+      "id": "CHUNK009",
+      "question": "Where is breakfast served in the hotel?",
+      "expected_chunk_ids": ["dining.md#chunk-2"]
+    },
+    {
+      "id": "CHUNK010",
+      "question": "At what time does check-in begin?",
+      "expected_chunk_ids": ["checkin.md#chunk-1"]
+    }
+  ]
+}
