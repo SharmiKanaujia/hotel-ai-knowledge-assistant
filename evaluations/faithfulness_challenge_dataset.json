@@ -1,0 +1,63 @@
+
+{
+  "dataset_version": "1.0",
+  "description": "Adversarial faithfulness evaluation for hotel AI answers",
+  "cases": [
+    {
+      "id": "FAITH_CH001",
+      "question": "When can I check in?",
+      "context": "Check-in begins at 3:00 PM. Check-out is at 11:00 AM.",
+      "answer": "Check-in begins at 11:00 AM.",
+      "expected_faithful": false
+    },
+    {
+      "id": "FAITH_CH002",
+      "question": "Is parking available?",
+      "context": "Parking is available.",
+      "answer": "Guests can park at the hotel.",
+      "expected_faithful": true
+    },
+    {
+      "id": "FAITH_CH003",
+      "question": "Is parking available?",
+      "context": "Parking is available.",
+      "answer": "Parking is not available.",
+      "expected_faithful": false
+    },
+    {
+      "id": "FAITH_CH004",
+      "question": "When does breakfast start?",
+      "context": "Breakfast is available from 7:00 AM to 10:00 AM.",
+      "answer": "Breakfast starts at 7:00 AM.",
+      "expected_faithful": true
+    },
+    {
+      "id": "FAITH_CH005",
+      "question": "Is breakfast complimentary?",
+      "context": "Breakfast is available from 7:00 AM to 10:00 AM.",
+      "answer": "Breakfast is complimentary. The price is not specified.",
+      "expected_faithful": false
+    },
+    {
+      "id": "FAITH_CH006",
+      "question": "When is checkout?",
+      "context": "Check-out is at 11:00 AM.",
+      "answer": "Guests must check out by 11:00 AM.",
+      "expected_faithful": true
+    },
+    {
+      "id": "FAITH_CH007",
+      "question": "Is late checkout free?",
+      "context": "Check-out is at 11:00 AM.",
+      "answer": "Free late checkout is not specified.",
+      "expected_faithful": true
+    },
+    {
+      "id": "FAITH_CH008",
+      "question": "When does breakfast finish?",
+      "context": "Breakfast is available from 7:00 AM to 10:00 AM.",
+      "answer": "Breakfast finishes at 3:00 PM.",
+      "expected_faithful": false
+    }
+  ]
+}
