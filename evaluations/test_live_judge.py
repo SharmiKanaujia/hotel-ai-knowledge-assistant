@@ -1,9 +1,7 @@
-
 import json
 from pathlib import Path
 
-import boto3
-
+from evaluations.bedrock_client import create_bedrock_client
 from evaluations.faithfulness_judge import judge_faithfulness
 
 
@@ -23,12 +21,7 @@ def main():
     with DATASET_PATH.open(encoding="utf-8") as file:
         cases = json.load(file)["cases"]
 
-    session = boto3.Session(
-        profile_name="hotel-ai-dev",
-        region_name="ap-southeast-2",
-    )
-
-    client = session.client("bedrock-runtime")
+    client = create_bedrock_client()
 
     correct = 0
     evaluated = 0

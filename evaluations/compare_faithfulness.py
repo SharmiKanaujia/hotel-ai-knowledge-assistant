@@ -1,4 +1,4 @@
-
+from evaluations.bedrock_client import create_bedrock_client
 import argparse
 import json
 from pathlib import Path
@@ -87,14 +87,10 @@ def main():
     client = None
 
     if args.live:
-        import boto3
-
-        session = boto3.Session(
+        client = create_bedrock_client(
             profile_name=args.profile,
             region_name=args.region,
         )
-
-        client = session.client("bedrock-runtime")
 
     lexical_predictions = []
     bedrock_predictions = []
@@ -153,6 +149,7 @@ def main():
             else:
                 print()
 
+
     print_metrics(
         "LEXICAL BASELINE",
         lexical_predictions,
@@ -163,6 +160,7 @@ def main():
             "BEDROCK NOVA LITE",
             bedrock_predictions,
         )
+
         print(f"Bedrock evaluation errors: {bedrock_errors}")
 
         if bedrock_errors:
