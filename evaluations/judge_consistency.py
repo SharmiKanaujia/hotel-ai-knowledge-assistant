@@ -4,49 +4,72 @@ from collections import Counter
 from evaluations.faithfulness_judge import judge_faithfulness
 
 
+
 def evaluate_consistency(
     context: str,
     answer: str,
     bedrock_client,
     runs: int = 5,
 ) -> dict:
-    """Measure agreement across repeated judge evaluations."""
+    """Measure agreement, including failed judge evaluations."""
 
-    if runs < 2:
-        raise ValueError("At least 2 runs are required.")
+    if not isinstance(runs, int) or isinstance(runs, bool) or runs < 2:
+        raise ValueError("At least 2 integer runs are required.")
 
     verdicts = []
     reasons = []
+    errors = []
 
-    for _ in range(runs):
-        result = judge_faithfulness(
-            context,
-            answer,
-            bedrock_client,
-        )
+    for run_number in range(1, runs + 1):
+        try:
+            result = judge_faithfulness(
+                context,
+                answer,
+                bedrock_client,
+            )
+        except Exception as exc:
+            errors.append({
+                "run": run_number,
+                "type": type(exc).__name__,
+                "message": str(exc),
+            })
+            continue
 
         verdicts.append(result["faithful"])
         reasons.append(result["reason"])
 
-    counts = Counter(verdicts)
+    successful_runs = len(verdicts)
+    failed_runs = len(errors)
 
-    majority_count = max(counts.values())
+    if successful_runs:
+        counts = Counter(verdicts)
+        majority_count = max(counts.values())
 
-    majority_verdict = (
-        True
-        if counts[True] > counts[False]
-        else False
-        if counts[False] > counts[True]
-        else None
-    )
+        majority_verdict = (
+            True
+            if counts[True] > counts[False]
+            else False
+            if counts[False] > counts[True]
+            else None
+        )
 
-    agreement = majority_count / runs
+        agreement = majority_count / successful_runs
+    else:
+        majority_verdict = None
+        agreement = None
 
     return {
         "runs": runs,
+        "successful_runs": successful_runs,
+        "failed_runs": failed_runs,
         "verdicts": verdicts,
         "reasons": reasons,
+        "errors": errors,
         "majority_verdict": majority_verdict,
         "agreement": agreement,
-        "unanimous": majority_count == runs,
+        "unanimous": (
+            successful_runs > 0
+            and failed_runs == 0
+            and len(set(verdicts)) == 1
+        ),
     }
