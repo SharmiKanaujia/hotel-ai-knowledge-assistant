@@ -1,4 +1,4 @@
-
+from evaluations.bedrock_retry import call_with_retry
 from collections import Counter
 
 from evaluations.faithfulness_judge import judge_faithfulness
@@ -22,10 +22,14 @@ def evaluate_consistency(
 
     for run_number in range(1, runs + 1):
         try:
-            result = judge_faithfulness(
-                context,
-                answer,
-                bedrock_client,
+            result = call_with_retry(
+                lambda: judge_faithfulness(
+                    context,
+                    answer,
+                    bedrock_client,
+                ),
+                max_attempts=3,
+                base_delay=1.0,
             )
         except Exception as exc:
             errors.append({

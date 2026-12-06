@@ -1,4 +1,4 @@
-
+from botocore.exceptions import ClientError
 from unittest.mock import patch
 
 import pytest
@@ -122,3 +122,46 @@ def test_all_judge_calls_fail(mock_judge):
     assert result["unanimous"] is False
     assert len(result["errors"]) == 3
     assert mock_judge.call_count == 3
+
+
+@patch("evaluations.bedrock_retry.time.sleep")
+@patch("evaluations.judge_consistency.judge_faithfulness")
+def test_consistency_retries_transient_error(
+    mock_judge,
+    mock_sleep,
+):
+    throttling_error = ClientError(
+        error_response={
+            "Error": {
+                "Code": "ThrottlingException",
+                "Message": "Rate limit exceeded",
+            }
+        },
+        operation_name="Converse",
+    )
+
+    mock_judge.side_effect = [
+        throttling_error,
+        {"faithful": True, "reason": "Supported."},
+        {"faithful": True, "reason": "Supported."},
+    ]
+
+    result = evaluate_consistency(
+        "Check-in starts at 3 PM.",
+        "Guests can check in at 3 PM.",
+        bedrock_client=None,
+        runs=2,
+    )
+
+    assert result["successful_runs"] == 2
+    assert result["failed_runs"] == 0
+    assert result["majority_verdict"] is True
+    assert result["agreement"] == 1.0
+    assert result["unanimous"] is True
+
+    # Two evaluations, but three judge calls
+    # because the first evaluation needed one retry.
+    assert mock_judge.call_count == 3
+
+    mock_sleep.assert_called_once_with(1.0)
+
