@@ -220,3 +220,40 @@ def test_bedrock_removes_thinking_from_tool_answer():
     assert result["tool_used"] == "check_room_availability"
     assert bedrock.converse.call_count == 2
 
+
+
+def test_bedrock_rejects_extra_tool_arguments():
+    fake_response = {
+        "stopReason": "tool_use",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "toolUse": {
+                        "toolUseId": "test-extra-args",
+                        "name": "check_room_availability",
+                        "input": {
+                            "room_type": "deluxe",
+                            "admin_override": True,
+                        },
+                    }
+                }],
+            }
+        },
+    }
+
+    bedrock = Mock()
+    bedrock.converse.return_value = fake_response
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid tool arguments",
+    ):
+        asyncio.run(
+            answer_with_tools(
+                "Check deluxe room availability",
+                bedrock,
+            )
+        )
+
+    assert bedrock.converse.call_count == 1
