@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 from integrations.bedrock_mcp import answer_with_tools
 from integrations.bedrock_mcp import clean_model_answer
-
+from integrations.tenant_security import TenantContext
 
 def test_clean_model_answer():
     raw = (
@@ -257,3 +257,77 @@ def test_bedrock_rejects_extra_tool_arguments():
         )
 
     assert bedrock.converse.call_count == 1
+
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "tenant_id, expected_rooms, expected_price",
+    [
+        ("hotel_tokyo", 3, 18000),
+        ("hotel_osaka", 8, 22000),
+    ],
+)
+def test_bedrock_uses_correct_tenant_inventory(
+    tenant_id,
+    expected_rooms,
+    expected_price,
+):
+    first_response = {
+        "stopReason": "tool_use",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "toolUse": {
+                        "toolUseId": "tenant-test-001",
+                        "name": "check_room_availability",
+                        "input": {"room_type": "deluxe"},
+                    }
+                }],
+            }
+        },
+    }
+
+    second_response = {
+        "stopReason": "end_turn",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "text": "Room availability retrieved."
+                }],
+            }
+        },
+    }
+
+    bedrock = Mock()
+    bedrock.converse.side_effect = [
+        first_response,
+        second_response,
+    ]
+
+    result = asyncio.run(
+        answer_with_tools(
+            "How many deluxe rooms are available?",
+            bedrock,
+            tenant_context=TenantContext(tenant_id),
+        )
+    )
+
+    assert result["tool_used"] == "check_room_availability"
+    assert result["tool_data"]["tenant_id"] == tenant_id
+    assert result["tool_data"]["available_rooms"] == expected_rooms
+    assert result["tool_data"]["price_jpy"] == expected_price
+
+    # Verify the tenant-specific data was sent to Bedrock.
+    second_call = bedrock.converse.call_args_list[1]
+    messages = second_call.kwargs["messages"]
+    tool_result = messages[-1]["content"][0]["toolResult"]
+    tool_data = tool_result["content"][0]["json"]
+
+    assert tool_data["tenant_id"] == tenant_id
+    assert tool_data["available_rooms"] == expected_rooms
+    assert bedrock.converse.call_count == 2
+

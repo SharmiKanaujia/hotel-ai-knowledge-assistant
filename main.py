@@ -5,7 +5,13 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
+
+from integrations.tenant_security import (
+    TenantContext,
+    TenantAccessDenied,
+    authorize_tenant,
+)
 
 from rag.llm import generate_answer
 
@@ -17,15 +23,19 @@ def chat_page():
     return FileResponse(chat_file)
 
 
+
 class QuestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     question: Annotated[
         str,
         StringConstraints(
             strip_whitespace=True,
             min_length=1,
-            max_length=500
-        )
+            max_length=500,
+        ),
     ]
+
 # Load our fictional hotel knowledge
 faq_path = Path(__file__).with_name("hotel_faq.json")
 
@@ -131,6 +141,24 @@ def ask_with_tools(request: QuestionRequest):
             detail="MCP tool mode is disabled."
         )
 
+    # Tenant identity comes from server configuration,
+    # never from the user request or AI tool arguments.
+    configured_tenant = os.getenv("HOTEL_TENANT_ID")
+
+    try:
+        tenant_context = TenantContext(
+            tenant_id=configured_tenant
+        )
+        authorize_tenant(
+            tenant_context,
+            tenant_context.tenant_id,
+        )
+    except TenantAccessDenied:
+        raise HTTPException(
+            status_code=503,
+            detail="Hotel tenant is not configured.",
+        ) from None
+
     import asyncio
     import boto3
 
@@ -147,7 +175,11 @@ def ask_with_tools(request: QuestionRequest):
 
         # Execute the Bedrock + MCP workflow.
         result = asyncio.run(
-            answer_with_tools(request.question, client)
+            answer_with_tools(
+                request.question,
+                client,
+                tenant_context=tenant_context,
+            )
         )
 
     except Exception:
