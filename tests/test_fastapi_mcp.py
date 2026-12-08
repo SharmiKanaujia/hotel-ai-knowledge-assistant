@@ -7,9 +7,18 @@ from fastapi.testclient import TestClient
 from main import app
 from integrations import bedrock_mcp
 
+import pytest
+
+from integrations.tenant_security import TenantContext
 
 client = TestClient(app)
-
+@pytest.fixture(autouse=True)
+def configure_test_tenant(monkeypatch):
+    """Configure a fictional hotel for each test."""
+    monkeypatch.setenv(
+        "HOTEL_TENANT_ID",
+        "hotel_tokyo",
+    )
 
 def test_mcp_endpoint_disabled(monkeypatch):
     monkeypatch.delenv("ENABLE_MCP_TOOLS", raising=False)
@@ -73,6 +82,7 @@ def test_mcp_endpoint_returns_synthetic_data(monkeypatch):
     mock_answer.assert_awaited_once_with(
         "How many deluxe rooms are available?",
         fake_bedrock_client,
+        tenant_context=TenantContext("hotel_tokyo"),
     )
     mock_create_client.assert_called_once()
 
@@ -149,3 +159,72 @@ def test_mcp_endpoint_handles_client_creation_failure(monkeypatch):
 
     assert "AWS client creation failed" not in response.text
 
+
+@pytest.mark.parametrize(
+    "tenant_id",
+    [None, "unknown_hotel"],
+)
+def test_mcp_rejects_invalid_tenant_configuration(
+    monkeypatch,
+    tenant_id,
+):
+    monkeypatch.setenv("ENABLE_MCP_TOOLS", "true")
+
+    if tenant_id is None:
+        monkeypatch.delenv(
+            "HOTEL_TENANT_ID",
+            raising=False,
+        )
+    else:
+        monkeypatch.setenv(
+            "HOTEL_TENANT_ID",
+            tenant_id,
+        )
+
+    # Confirm invalid configuration is rejected
+    # before the application contacts AWS.
+    mock_create_client = Mock()
+
+    monkeypatch.setattr(
+        boto3,
+        "client",
+        mock_create_client,
+    )
+
+    response = client.post(
+        "/ask/tools",
+        json={
+            "question": "Are deluxe rooms available?",
+        },
+    )
+
+    assert response.status_code == 503
+
+    assert response.json() == {
+        "detail": "Hotel tenant is not configured.",
+    }
+
+    mock_create_client.assert_not_called()
+
+
+def test_guest_cannot_override_tenant(monkeypatch):
+    monkeypatch.setenv("ENABLE_MCP_TOOLS", "true")
+    monkeypatch.setenv("HOTEL_TENANT_ID", "hotel_tokyo")
+
+    mock_create_client = Mock()
+    monkeypatch.setattr(
+        boto3,
+        "client",
+        mock_create_client,
+    )
+
+    response = client.post(
+        "/ask/tools",
+        json={
+            "question": "How many deluxe rooms are available?",
+            "tenant_id": "hotel_osaka",
+        },
+    )
+
+    assert response.status_code == 422
+    mock_create_client.assert_not_called()

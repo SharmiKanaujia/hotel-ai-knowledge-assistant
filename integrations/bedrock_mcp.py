@@ -4,7 +4,11 @@ import os
 
 from mcp import Client
 from mcp_server.server import mcp
-
+from integrations.tenant_security import (
+    TenantContext,
+    authorize_tenant,
+)
+from mcp_server.tenant_server import create_tenant_mcp
 
 MODEL_ID = os.getenv("BEDROCK_MODEL_ID", "amazon.nova-lite-v1:0")
 
@@ -60,7 +64,20 @@ def clean_model_answer(text: str) -> str:
     )
     return text.strip()
 
-async def answer_with_tools(question: str, bedrock_client):
+async def answer_with_tools(
+    question: str,
+    bedrock_client,
+    tenant_context: TenantContext | None = None,
+):
+    if tenant_context is not None:
+        authorize_tenant(
+            tenant_context,
+            tenant_context.tenant_id,
+        )
+
+        active_mcp = create_tenant_mcp(tenant_context)
+    else:
+        active_mcp = mcp
     messages = [
         {
             "role": "user",
@@ -128,7 +145,7 @@ async def answer_with_tools(question: str, bedrock_client):
         raise ValueError("Invalid tool arguments")
 
     # STEP 4: Execute the approved tool through MCP.
-    async with Client(mcp) as mcp_client:
+    async with Client(active_mcp) as mcp_client:
         available = await mcp_client.list_tools()
         allowed = {tool.name for tool in available.tools}
 
