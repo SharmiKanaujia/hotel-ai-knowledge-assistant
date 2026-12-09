@@ -64,6 +64,37 @@ def clean_model_answer(text: str) -> str:
     )
     return text.strip()
 
+
+def format_verified_room_answer(data: dict) -> str:
+    """Create a factual answer from trusted room-tool data."""
+
+    if not isinstance(data, dict):
+        raise ValueError("Invalid room availability data.")
+
+    if data.get("found") is not True:
+        return "Room availability information was not found."
+
+    room_type = data.get("room_type")
+    available_rooms = data.get("available_rooms")
+    price_jpy = data.get("price_jpy")
+
+    if (
+        room_type not in ("standard", "deluxe", "suite")
+        or type(available_rooms) is not int
+        or available_rooms < 0
+        or type(price_jpy) is not int
+        or price_jpy < 0
+        or data.get("currency") != "JPY"
+    ):
+        raise ValueError("Invalid verified room data.")
+
+    return (
+        f"There are {available_rooms} {room_type} "
+        f"rooms available. "
+        f"Each room costs {price_jpy:,} JPY."
+    )
+
+
 async def answer_with_tools(
     question: str,
     bedrock_client,
@@ -106,8 +137,21 @@ async def answer_with_tools(
         if "toolUse" in block
     ]
 
-    # No tool needed: return the model's normal answer.
+
+    # Tenant-scoped responses must never make
+    # unverified room availability claims.
     if not tool_requests:
+        if tenant_context is not None:
+            return {
+                "answer": (
+                    "I couldn't verify room availability. "
+                    "Please ask about standard, deluxe, "
+                    "or suite rooms."
+                ),
+                "tool_used": None,
+            }
+
+        # Preserve legacy behavior for existing callers.
         answer = clean_model_answer(
             "".join(
                 block.get("text", "")
@@ -119,6 +163,7 @@ async def answer_with_tools(
             "answer": answer,
             "tool_used": None,
         }
+
 
     # Only one tool request is supported.
     if len(tool_requests) != 1:
@@ -160,6 +205,18 @@ async def answer_with_tools(
         data = extract_tool_data(tool_result)
 
     # MCP connection is now closed.
+
+    # For tenant-scoped room availability, construct the
+    # final answer directly from validated tool data.
+    # Do not make an unnecessary second Bedrock request.
+    if tenant_context is not None:
+        answer = format_verified_room_answer(data)
+
+        return {
+            "answer": answer,
+            "tool_used": tool_name,
+            "tool_data": data,
+        }
 
     # STEP 5: Return the MCP result to Bedrock.
     messages.append({
