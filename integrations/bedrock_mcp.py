@@ -100,6 +100,41 @@ async def answer_with_tools(
     bedrock_client,
     tenant_context: TenantContext | None = None,
 ):
+    """Secure entry point for tenant-scoped MCP execution."""
+
+    if tenant_context is None:
+        raise ValueError("Tenant context is required")
+
+    authorize_tenant(
+        tenant_context,
+        tenant_context.tenant_id,
+    )
+
+    return await _answer_with_tools_impl(
+        question,
+        bedrock_client,
+        tenant_context=tenant_context,
+    )
+
+
+async def answer_with_tools_legacy(
+    question: str,
+    bedrock_client,
+):
+    """Legacy demo only. Not suitable for tenant-secure APIs."""
+
+    return await _answer_with_tools_impl(
+        question,
+        bedrock_client,
+        tenant_context=None,
+    )
+
+
+async def _answer_with_tools_impl(
+    question: str,
+    bedrock_client,
+    tenant_context: TenantContext | None = None,
+):
     if tenant_context is not None:
         authorize_tenant(
             tenant_context,
