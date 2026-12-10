@@ -4,6 +4,8 @@ from integrations.bedrock_mcp import format_verified_room_answer
 from integrations.bedrock_mcp import answer_with_tools
 from integrations.bedrock_mcp import clean_model_answer
 from integrations.tenant_security import TenantContext
+from integrations.bedrock_mcp import answer_with_tools_legacy
+from integrations.tenant_security import TenantAccessDenied
 
 def test_clean_model_answer():
     raw = (
@@ -54,7 +56,7 @@ def test_bedrock_mcp_room_availability():
     ]
 
     result = asyncio.run(
-        answer_with_tools(
+        answer_with_tools_legacy(
             "How many deluxe rooms are available?",
             bedrock,
         )
@@ -103,7 +105,7 @@ def test_bedrock_rejects_unauthorized_tool():
 
     with pytest.raises(ValueError, match="Tool not permitted"):
         asyncio.run(
-            answer_with_tools(
+            answer_with_tools_legacy(
                 "Delete reservation 123",
                 bedrock,
             )
@@ -134,7 +136,7 @@ def test_bedrock_rejects_invalid_room_type():
 
     with pytest.raises(ValueError, match="Invalid tool arguments"):
         asyncio.run(
-            answer_with_tools(
+            answer_with_tools_legacy(
                 "Check room availability",
                 bedrock,
             )
@@ -160,7 +162,7 @@ def test_bedrock_answers_without_tool():
     bedrock.converse.return_value = fake_response
 
     result = asyncio.run(
-        answer_with_tools("Hello!", bedrock)
+        answer_with_tools_legacy("Hello!", bedrock)
     )
 
     assert result["answer"] == "Hello! How can I help you?"
@@ -209,7 +211,7 @@ def test_bedrock_removes_thinking_from_tool_answer():
     ]
 
     result = asyncio.run(
-        answer_with_tools(
+        answer_with_tools_legacy(
             "How many deluxe rooms are available?",
             bedrock,
         )
@@ -250,7 +252,7 @@ def test_bedrock_rejects_extra_tool_arguments():
         match="Invalid tool arguments",
     ):
         asyncio.run(
-            answer_with_tools(
+            answer_with_tools_legacy(
                 "Check deluxe room availability",
                 bedrock,
             )
@@ -419,12 +421,14 @@ def test_bedrock_cannot_override_verified_room_data():
         },
     ],
 )
+
 def test_rejects_invalid_verified_room_data(invalid_data):
     with pytest.raises(
         ValueError,
         match="Invalid verified room data",
     ):
         format_verified_room_answer(invalid_data)
+
 
 
 def test_tenant_cannot_receive_unsupported_no_tool_answer():
@@ -462,3 +466,41 @@ def test_tenant_cannot_receive_unsupported_no_tool_answer():
     assert "8 deluxe rooms" not in result["answer"]
 
     bedrock.converse.assert_called_once()
+
+
+def test_bedrock_rejects_missing_tenant_context():
+    """Missing tenant identity must fail before Bedrock runs."""
+    bedrock = Mock()
+
+    with pytest.raises(
+        ValueError,
+        match="Tenant context is required",
+    ):
+        asyncio.run(
+            answer_with_tools(
+                "How many deluxe rooms are available?",
+                bedrock,
+            )
+        )
+
+    # Reject before contacting Bedrock.
+    bedrock.converse.assert_not_called()
+
+
+
+def test_bedrock_rejects_unknown_tenant_before_execution():
+    """Unknown tenants must be rejected before Bedrock runs."""
+    bedrock = Mock()
+
+    with pytest.raises(TenantAccessDenied):
+        asyncio.run(
+            answer_with_tools(
+                "How many deluxe rooms are available?",
+                bedrock,
+                tenant_context=TenantContext("hotel_unknown"),
+            )
+        )
+
+    bedrock.converse.assert_not_called()
+
+
