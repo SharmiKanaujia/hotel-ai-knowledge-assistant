@@ -113,3 +113,34 @@ def test_planner_rejects_incomplete_response():
 
     bedrock.converse.assert_called_once()
 
+
+def test_planner_accepts_fenced_json():
+    bedrock = Mock()
+
+    bedrock.converse.return_value = {
+        "stopReason": "end_turn",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "text": (
+                        "```json\n"
+                        '{"operations":['
+                        '{"action":"check_room_availability",'
+                        '"room_type":"deluxe"}'
+                        "]}\n"
+                        "```"
+                    )
+                }],
+            }
+        },
+    }
+
+    plan = generate_code_mode_plan(
+        "How many deluxe rooms are available?",
+        bedrock,
+    )
+
+    assert len(plan.operations) == 1
+    assert plan.operations[0].room_type == "deluxe"
+    bedrock.converse.assert_called_once()
