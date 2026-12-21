@@ -1,6 +1,7 @@
 
 import json
 import os
+import re
 
 from integrations.code_mode import (
     CodeModePlan,
@@ -82,9 +83,59 @@ def generate_code_mode_plan(
     if len(text_blocks) != 1:
         raise ValueError("Invalid planner response")
 
+
+    text = text_blocks[0].strip()
+
+    # Accept plain JSON or one complete Markdown JSON fence.
+    # Do not extract JSON from arbitrary surrounding prose.
+    if text.startswith("```"):
+        match = re.fullmatch(
+            r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```",
+            text,
+            flags=re.DOTALL,
+        )
+
+        if match is None:
+            raise ValueError("Invalid planner JSON fence")
+
+        text = match.group(1).strip()
+
     try:
-        raw_plan = json.loads(text_blocks[0])
+        raw_plan = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ValueError("Invalid planner JSON") from exc
 
+
     return validate_code_mode_plan(raw_plan)
+
+
+def test_planner_accepts_fenced_json():
+    bedrock = Mock()
+
+    bedrock.converse.return_value = {
+        "stopReason": "end_turn",
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [{
+                    "text": (
+                        "```json\n"
+                        '{"operations":['
+                        '{"action":"check_room_availability",'
+                        '"room_type":"deluxe"}'
+                        "]}\n"
+                        "```"
+                    )
+                }],
+            }
+        },
+    }
+
+    plan = generate_code_mode_plan(
+        "How many deluxe rooms are available?",
+        bedrock,
+    )
+
+    assert len(plan.operations) == 1
+    assert plan.operations[0].room_type == "deluxe"
+    bedrock.converse.assert_called_once()
