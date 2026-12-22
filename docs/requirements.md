@@ -1,8 +1,8 @@
-\# Enterprise Hotel AI Knowledge Copilot
+# Enterprise Hotel AI Knowledge Copilot
 
 
 
-\## 1. Business Problem
+## 1. Business Problem
 
 
 
@@ -18,7 +18,7 @@ answers can lead to poor guest experiences.
 
 
 
-\## 2. Proposed Solution
+## 2. Proposed Solution
 
 
 
@@ -30,7 +30,7 @@ supported by source documents.
 
 
 
-\## 3. Initial Functional Requirements
+## 3. Initial Functional Requirements
 
 
 
@@ -54,7 +54,7 @@ FR-005: Support English and Japanese questions.
 
 
 
-\## 4. Non-Functional Requirements
+## 4. Non-Functional Requirements
 
 
 
