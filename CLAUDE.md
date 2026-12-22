@@ -13,6 +13,10 @@ A portfolio RAG app: FastAPI answers hotel questions from approved documents in 
 - `static/chat.html` — browser chat UI
 - `infra/terraform/` — main infrastructure; `infra/terraform-bootstrap/` — state bucket
 - `docs/` — requirements, AWS hosting design, threat model
+- `mcp_server/` — tenant-aware MCP hotel tools
+- `integrations/` — Bedrock, Code Mode, benchmarking and tenant security
+- `evaluations/` — AI evaluation utilities
+- `scripts/` — manual Bedrock tests and benchmark runners
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

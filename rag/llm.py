@@ -24,7 +24,7 @@ def generate_answer(question: str, client=None):
         client = boto3.client(
             "bedrock-runtime",
             region_name=os.getenv(
-                "AWS_REGION", "ap-northeast-1"
+                "AWS_REGION", "ap-southeast-2"
             )
         )
 
