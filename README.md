@@ -271,28 +271,99 @@ Lambda initially needed a dedicated permission to invoke the selected foundation
 
 A model-specific IAM policy was added and verified before enabling live RAG.
 
-## Future Improvements — Phase 2
 
-The next phase focuses on production-oriented AI engineering.
+## Retrieval Architecture and Evaluation
 
-Planned enhancements include:
+The application supports two retrieval strategies:
 
-- Automated retrieval and answer-quality evaluations
-- Model Context Protocol (MCP) integration for read-only synthetic hotel operations
-- Hybrid retrieval using lexical and vector search
-- Reranking and improved citation precision
-- Prompt-injection testing and hotel-specific data isolation
-- Token usage and inference-cost tracking
-- Model selection, routing and fallback strategies
-- Latency measurement, caching and load testing
-- Enhanced monitoring and CI quality gates
+- **Semantic (default):** FastEmbed vector similarity search.
+- **Hybrid (opt-in):** Semantic search, BM25 keyword retrieval, reciprocal rank fusion (RRF), and intent-based reranking.
 
-**Phase 2 target:** January 15, 2027.
+Set the retrieval strategy using:
 
-## Project Purpose
+```powershell
+$env:RAG_RETRIEVAL_MODE="hybrid"
+```
 
-This is a hands-on engineering and portfolio project exploring how cloud infrastructure, backend development, retrieval systems, generative AI, deployment automation, and security controls fit together in a single application.
+The default remains `semantic`. Hybrid retrieval has not yet been enabled in the deployed AWS environment.
 
-The project uses fictional hotel information and is intended for educational and demonstration purposes.
+### Retrieval Quality
+
+We evaluated both strategies using two versioned datasets containing 18 English-language hotel questions.
+
+| Dataset | Cases | Semantic MRR@3 | Hybrid MRR@3 |
+|---|---:|---:|---:|
+| Golden | 10 | 0.850 | 1.000 |
+| Challenge | 8 | 0.938 | 1.000 |
+| Combined | 18 | 0.889 | 1.000 |
+
+Both approaches achieved 100% Hit Rate@3 across these cases.
+
+Hybrid retrieval ranked the expected chunk first in all 18 cases, compared with 14 of 18 for semantic retrieval.
+
+The combined MRR@3 improvement was approximately 12.5% relative.
+
+### Local Retrieval Latency
+
+Measured on a local development machine with a warmed embedding model, using 30 requests per approach and alternating execution order.
+
+| Metric | Semantic | Hybrid |
+|---|---:|---:|
+| Average | 50.48 ms | 49.84 ms |
+| Median | 47.91 ms | 46.56 ms |
+| Minimum | 39.74 ms | 40.10 ms |
+| Maximum | 137.12 ms | 113.41 ms |
+
+Observed retrieval latency was comparable between the two strategies.
+
+These are local retrieval measurements, not end-to-end API latency. They exclude Bedrock inference and network latency.
+
+### Reproducing Evaluations
+
+```bash
+python -m evaluations.compare_retrieval evaluations/chunk_golden_dataset.json
+python -m evaluations.compare_retrieval evaluations/challenge_dataset.json
+python -m evaluations.benchmark_retrieval_latency
+```
+
+### Limitations
+
+- Both datasets are small and English-only.
+- Each evaluation question has one expected chunk.
+- The Hit Rate@3 metric does not demonstrate perfect answer correctness.
+- The current hybrid implementation requires semantic relevance before admitting keyword matches.
+- The reranker is rule-based rather than a cross-encoder model.
+- Final Bedrock answer quality, multilingual retrieval, tenant-scoped RAG document isolation, and production latency require additional validation.
+- No general performance advantage is claimed from these limited experiments.
+
+
+## Phase 2 — AI Engineering Enhancements
+
+
+Phase 2 expands the project beyond basic RAG into secure AI workflows and measurable evaluation.
+
+### Implemented
+
+- Tenant-aware MCP hotel tools and authorization
+- Bedrock tool calling
+- Constrained Code Mode execution and AI-generated plans
+- Traditional MCP versus Code Mode benchmarking
+- Live Amazon Bedrock benchmark scripts
+- Hybrid retrieval and intent-based reranking (opt-in)
+- Retrieval quality and local latency evaluations
+- Automated security and regression tests
+
+### Remaining Improvements
+
+- Failure-aware benchmark reporting
+- Token usage, cost, and latency observability
+- Model retry and fallback in the main RAG path
+- Japanese multilingual retrieval
+- Tenant isolation for RAG documents
+- End-to-end answer-quality evaluation
+- Production validation of the hybrid retrieval strategy
+
+**Phase 2 hardening target:** January 15, 2027.
+
 
 **Repository:** https://github.com/SharmiKanaujia/hotel-ai-knowledge-assistant
