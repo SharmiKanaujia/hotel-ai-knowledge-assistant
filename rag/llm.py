@@ -7,7 +7,22 @@ from rag.pipeline import prepare_rag
 
 def generate_answer(question: str, client=None):
     # Find relevant hotel information
-    rag_data = prepare_rag(question)
+
+    retrieval_mode = os.getenv(
+        "RAG_RETRIEVAL_MODE", "semantic"
+    ).strip().lower()
+
+    if retrieval_mode == "hybrid":
+        rag_data = prepare_rag(
+            question,
+            retrieval_mode="hybrid",
+        )
+    elif retrieval_mode == "semantic":
+        # Preserve the existing call for backward compatibility.
+        rag_data = prepare_rag(question)
+    else:
+        raise ValueError("Unsupported RAG retrieval mode")
+
     
     # No relevant hotel documents found
     # Return immediately without calling AWS Bedrock

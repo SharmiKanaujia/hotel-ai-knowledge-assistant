@@ -1,10 +1,39 @@
 
 from retrieval.semantic import search_semantic
+from retrieval.hybrid import search_hybrid
+from retrieval.reranker import rerank_chunks
 
 
-def prepare_rag(question: str, top_k: int = 3):
-    # Step 1: Find relevant hotel knowledge
-    chunks = search_semantic(question, top_k=top_k)
+
+def prepare_rag(
+    question: str,
+    top_k: int = 3,
+    retrieval_mode: str = "semantic",
+):
+    """Prepare grounded hotel context using the selected retrieval mode."""
+
+    if retrieval_mode == "semantic":
+        # Existing behavior: semantic retrieval only.
+        chunks = search_semantic(question, top_k=top_k)
+
+    elif retrieval_mode == "hybrid":
+        # Retrieve more candidates than we need in the final prompt.
+        candidate_k = max(top_k * 3, 6)
+
+        candidates = search_hybrid(
+            question,
+            top_k=candidate_k,
+        )
+
+        # Rerank candidates based on the guest's question.
+        ranked_chunks = rerank_chunks(question, candidates)
+
+        # Keep only the best chunks for the LLM context.
+        chunks = ranked_chunks[:top_k]
+
+    else:
+        raise ValueError("Unsupported retrieval mode")
+
 
     # Step 2: Format the retrieved information
     context_parts = []
