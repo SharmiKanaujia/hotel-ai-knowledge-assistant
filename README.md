@@ -482,6 +482,68 @@ Current limitations:
 - Production validation and alerting are separate work.
 
 
+## RAG Tenant Isolation
+
+The live RAG endpoint supports tenant-scoped hotel knowledge
+retrieval.
+
+### Security Model
+
+- Each hotel's knowledge is stored separately under
+  `knowledge/tenants/<tenant_id>/`.
+- The live `/ask/rag` endpoint obtains its tenant ID from
+  the server-side `HOTEL_TENANT_ID` configuration.
+- Tenant authorization uses the existing TenantContext
+  and authorize_tenant security functions.
+- Guest requests cannot specify or override the tenant ID.
+- Invalid and unknown tenant identifiers are rejected
+  or return no documents.
+- Semantic and BM25 keyword retrieval operate only on
+  documents belonging to the selected tenant.
+- Hybrid retrieval preserves tenant isolation across
+  both retrieval branches.
+- Unknown tenants never fall back to shared knowledge.
+
+### Configuration
+
+For a hotel-specific deployment, configure:
+
+    HOTEL_TENANT_ID=hotel_tokyo
+    ENABLE_LIVE_RAG=true
+
+The configured tenant must be authorized by the application's
+tenant-security policy and have a corresponding knowledge
+directory.
+
+### Backward Compatibility
+
+Internal retrieval functions retain an optional unscoped mode
+for legacy single-hotel usage.
+
+The live RAG API requires a configured tenant and does not
+expose this unscoped mode to guests.
+
+### Security Testing
+
+Tests verify:
+
+- Tenant ID validation and directory traversal protection.
+- Unknown-tenant behavior.
+- Tenant propagation through semantic, keyword, and hybrid search.
+- Separate RAG contexts for hotels with identical filenames.
+- Server-side tenant authorization.
+- Rejection of guest-supplied tenant overrides.
+
+### Current Limitations
+
+- The server-configured tenant approach is designed for
+  hotel-specific deployments.
+- A shared multi-hotel deployment requires trusted per-request
+  authentication and tenant resolution.
+- Production deployment and access-control validation remain
+  necessary.
+
+
 **Phase 2 hardening target:** January 15, 2027.
 
 

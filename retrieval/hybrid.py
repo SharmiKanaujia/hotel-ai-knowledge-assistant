@@ -51,16 +51,25 @@ def reciprocal_rank_fusion(
     return ranked[:top_k]
 
 
-def search_hybrid(question: str, top_k: int = 3):
+def search_hybrid(
+    question: str,
+    top_k: int = 3,
+    tenant_id: str | None = None,
+):
     """Fuse keyword and semantic rankings with a relevance gate."""
     if top_k <= 0:
         return []
 
     candidate_k = max(top_k * 3, 6)
 
+    semantic_kwargs = {"top_k": candidate_k}
+
+    if tenant_id is not None:
+        semantic_kwargs["tenant_id"] = tenant_id
+
     semantic_results = search_semantic(
         question,
-        top_k=candidate_k,
+        **semantic_kwargs,
     )
 
     # If semantic search finds nothing relevant,
@@ -68,9 +77,14 @@ def search_hybrid(question: str, top_k: int = 3):
     if not semantic_results:
         return []
 
+    keyword_kwargs = {"top_k": candidate_k}
+
+    if tenant_id is not None:
+        keyword_kwargs["tenant_id"] = tenant_id
+
     keyword_results = search_keyword(
         question,
-        top_k=candidate_k,
+        **keyword_kwargs,
     )
 
     # Only include chunks accepted by semantic retrieval.

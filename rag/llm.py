@@ -18,23 +18,34 @@ from integrations.bedrock_retry import (
     RETRYABLE_ERROR_CODES,
 )
 
-def generate_answer(question: str, client=None):
+def generate_answer(
+    question: str,
+    client=None,
+    tenant_id: str | None = None,
+):
     # Find relevant hotel information
 
     retrieval_mode = os.getenv(
         "RAG_RETRIEVAL_MODE", "semantic"
     ).strip().lower()
 
-    if retrieval_mode == "hybrid":
-        rag_data = prepare_rag(
-            question,
-            retrieval_mode="hybrid",
-        )
-    elif retrieval_mode == "semantic":
-        # Preserve the existing call for backward compatibility.
-        rag_data = prepare_rag(question)
-    else:
+
+    if retrieval_mode not in ("semantic", "hybrid"):
         raise ValueError("Unsupported RAG retrieval mode")
+
+    retrieval_kwargs = {}
+
+    if retrieval_mode == "hybrid":
+        retrieval_kwargs["retrieval_mode"] = "hybrid"
+
+    if tenant_id is not None:
+        retrieval_kwargs["tenant_id"] = tenant_id
+
+    rag_data = prepare_rag(
+        question,
+        **retrieval_kwargs,
+    )
+
 
     
     # No relevant hotel documents found

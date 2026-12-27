@@ -87,17 +87,39 @@ def ask_question(request: QuestionRequest):
         "source": None
     }
 
+
 @app.post("/ask/rag")
 def ask_rag_question(request: QuestionRequest):
-
-    # Real AI is disabled unless explicitly enabled
-    if os.getenv("ENABLE_LIVE_RAG", "false").lower() != "true":
+    if os.getenv(
+        "ENABLE_LIVE_RAG", "false"
+    ).lower() != "true":
         raise HTTPException(
             status_code=503,
-            detail="Live AI mode is disabled."
+            detail="Live AI mode is disabled.",
         )
 
-    return generate_answer(request.question)
+    configured_tenant = os.getenv("HOTEL_TENANT_ID")
+
+    try:
+        tenant_context = TenantContext(
+            tenant_id=configured_tenant
+        )
+
+        authorized_tenant = authorize_tenant(
+            tenant_context,
+            tenant_context.tenant_id,
+        )
+    except TenantAccessDenied:
+        raise HTTPException(
+            status_code=503,
+            detail="Hotel tenant is not configured.",
+        ) from None
+
+    return generate_answer(
+        request.question,
+        tenant_id=authorized_tenant,
+    )
+
 
 
 

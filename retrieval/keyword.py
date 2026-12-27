@@ -12,9 +12,19 @@ def tokenize(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
-def search_keyword(question: str, top_k: int = 3):
+def search_keyword(
+    question: str,
+    top_k: int = 3,
+    tenant_id: str | None = None,
+):
     """Rank hotel document chunks using BM25."""
-    chunks = chunk_documents(load_documents())
+    documents = (
+        load_documents()
+        if tenant_id is None
+        else load_documents(tenant_id=tenant_id)
+    )
+
+    chunks = chunk_documents(documents)
 
     query_terms = set(tokenize(question))
 
