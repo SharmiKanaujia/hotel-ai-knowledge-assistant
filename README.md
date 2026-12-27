@@ -363,6 +363,66 @@ Phase 2 expands the project beyond basic RAG into secure AI workflows and measur
 - End-to-end answer-quality evaluation
 - Production validation of the hybrid retrieval strategy
 
+
+## Bedrock Inference Observability
+
+The live RAG path emits structured JSON metrics after
+successful Amazon Bedrock inference.
+
+### Recorded Metrics
+
+| Field | Description |
+|---|---|
+| event | Event type: bedrock_inference |
+| model_id | Model used for inference |
+| input_tokens | Input tokens reported by Bedrock |
+| output_tokens | Output tokens reported by Bedrock |
+| total_tokens | Total tokens reported by Bedrock |
+| latency_ms | Bedrock inference call duration |
+| estimated_cost_usd | Estimated inference cost in USD |
+
+Logs do not intentionally include guest questions,
+prompts, retrieved documents, credentials, or model answers.
+
+### Cost Configuration
+
+Configure the applicable input and output prices
+in USD per million tokens:
+
+- BEDROCK_INPUT_USD_PER_MILLION_TOKENS
+- BEDROCK_OUTPUT_USD_PER_MILLION_TOKENS
+
+Rates must be verified against current AWS Bedrock
+pricing for the selected model and region.
+
+If pricing is not configured or token usage is
+unavailable, estimated_cost_usd is null.
+
+Estimated costs are not official AWS billing amounts.
+
+### Logging
+
+The application writes structured JSON records to stdout.
+
+When deployed on AWS Lambda with logging configured,
+these records are captured by CloudWatch Logs.
+
+Observability failures are handled separately so that
+metric calculation errors do not interrupt successful
+guest responses.
+
+### Current Limitations
+
+- Latency measures the Bedrock inference call, not the
+  entire HTTP request.
+- Cost estimates require manually configured rates.
+- Failed Bedrock inference attempts are not yet
+  instrumented with structured failure metrics.
+- CloudWatch metric filters, alarms and dashboards
+  are not yet configured.
+- Detailed production validation remains outstanding.
+
+
 **Phase 2 hardening target:** January 15, 2027.
 
 

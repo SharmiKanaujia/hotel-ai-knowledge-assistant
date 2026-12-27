@@ -1,4 +1,7 @@
-
+import json
+import time
+import logging
+from integrations.bedrock_observability import build_bedrock_metrics
 import os
 import boto3
 
@@ -44,11 +47,14 @@ def generate_answer(question: str, client=None):
         )
 
     # Send our RAG prompt to the language model
+    model_id = os.getenv(
+        "BEDROCK_MODEL_ID",
+        "amazon.nova-lite-v1:0",
+    )
+
+    start = time.perf_counter()
     response = client.converse(
-        modelId=os.getenv(
-           "BEDROCK_MODEL_ID",
-           "amazon.nova-lite-v1:0"
-        ),
+        modelId=model_id,
         messages=[
             {
                 "role": "user",
@@ -62,6 +68,29 @@ def generate_answer(question: str, client=None):
             "temperature": 0
         }
     )
+
+    latency_ms = (
+        time.perf_counter() - start
+    ) * 1000
+
+
+    try:
+        metrics = build_bedrock_metrics(
+            response=response,
+            model_id=model_id,
+            latency_ms=latency_ms,
+        )
+
+        print(json.dumps(metrics))
+
+    except Exception:
+        # Observability must never break a successful
+        # Bedrock response.
+        # Avoid logging prompts, answers, or exception details.
+        logging.getLogger(__name__).warning(
+            "Bedrock observability failed"
+        )
+
 
     # Extract the model's answer
     answer = "".join(
