@@ -423,6 +423,65 @@ guest responses.
 - Detailed production validation remains outstanding.
 
 
+### Bedrock Retry and Model Fallback
+
+The live RAG inference path supports retries for transient
+Amazon Bedrock failures and optional model fallback.
+
+#### Retry behavior
+
+- The primary model receives up to 3 attempts.
+- Retries use exponential backoff: 1 second, then 2 seconds.
+- Transient errors, such as throttling, service unavailability,
+  and selected network failures, are retryable.
+- Permanent errors, including access denial and request
+  validation errors, are not retried.
+- After retry exhaustion, the original error is propagated
+  unless an eligible fallback model is configured.
+
+#### Optional fallback
+
+Set the environment variable:
+
+    BEDROCK_FALLBACK_MODEL_ID=<compatible-model-id>
+
+Fallback is disabled when this variable is unset or empty.
+
+When the primary model exhausts retries due to an eligible
+transient failure:
+
+1. The application attempts the configured backup model once.
+2. Both models receive the same grounded RAG prompt.
+3. Successful responses retain the existing answer and source
+   structure.
+4. Observability records the model that actually responded.
+
+Fallback is not attempted for permanent errors or when the
+backup model ID matches the primary model ID.
+
+The backup model must support the Bedrock Converse API and
+be available and authorized in the selected AWS region.
+
+#### Failure behavior
+
+If the primary and backup models both fail, the application
+raises the final Bedrock error. It does not fabricate an answer.
+
+#### Observability
+
+Inference latency includes primary retries, backoff delays,
+and fallback execution when applicable.
+
+Current limitations:
+
+- Fallback is attempted only once.
+- Failed inference attempts do not yet emit dedicated
+  structured failure metrics.
+- Model-specific cost rates are not automatically updated
+  when fallback changes the selected model.
+- Production validation and alerting are separate work.
+
+
 **Phase 2 hardening target:** January 15, 2027.
 
 
