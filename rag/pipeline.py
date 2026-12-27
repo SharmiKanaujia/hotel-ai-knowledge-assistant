@@ -9,20 +9,33 @@ def prepare_rag(
     question: str,
     top_k: int = 3,
     retrieval_mode: str = "semantic",
+    tenant_id: str | None = None,
 ):
     """Prepare grounded hotel context using the selected retrieval mode."""
 
     if retrieval_mode == "semantic":
-        # Existing behavior: semantic retrieval only.
-        chunks = search_semantic(question, top_k=top_k)
+        kwargs = {"top_k": top_k}
+
+        if tenant_id is not None:
+            kwargs["tenant_id"] = tenant_id
+
+        chunks = search_semantic(
+            question,
+            **kwargs,
+        )
 
     elif retrieval_mode == "hybrid":
         # Retrieve more candidates than we need in the final prompt.
         candidate_k = max(top_k * 3, 6)
 
+        kwargs = {"top_k": candidate_k}
+
+        if tenant_id is not None:
+            kwargs["tenant_id"] = tenant_id
+
         candidates = search_hybrid(
             question,
-            top_k=candidate_k,
+            **kwargs,
         )
 
         # Rerank candidates based on the guest's question.

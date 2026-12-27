@@ -15,9 +15,17 @@ def search_semantic(
     question,
     top_k=3,
     min_score=0.65,
-    score_margin=0.10
+    score_margin=0.10,
+    tenant_id=None,
 ):
-    chunks = chunk_documents(load_documents())
+
+    documents = (
+        load_documents()
+        if tenant_id is None
+        else load_documents(tenant_id=tenant_id)
+    )
+
+    chunks = chunk_documents(documents)
 
     if not chunks:
         return []
