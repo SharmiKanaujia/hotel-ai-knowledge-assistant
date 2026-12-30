@@ -305,3 +305,52 @@ def test_rag_prompt_supports_japanese_without_changing_refusal():
         '\n'
         '"I could not find that information."'
     ) in prompt.replace("\n\n", "\n")
+
+
+def test_japanese_unknown_answer_has_no_sources():
+    from unittest.mock import Mock
+    from rag.llm import generate_answer
+
+    fake_client = Mock()
+    fake_client.converse.return_value = {
+        "output": {
+            "message": {
+                "content": [
+                    {
+                        "text": (
+                            "I could not find that information."
+                        )
+                    }
+                ]
+            }
+        }
+    }
+
+    retrieved_context = {
+        "question": "プールは何時から使えますか？",
+        "context": (
+            "Source: checkin.md#chunk-1\n"
+            "Check-in starts at 3 PM."
+        ),
+        "prompt": (
+            "Use only hotel knowledge. "
+            "The pool is not documented."
+        ),
+        "sources": ["checkin.md"],
+    }
+
+    with patch(
+        "rag.llm.prepare_rag",
+        return_value=retrieved_context,
+    ):
+        result = generate_answer(
+            "プールは何時から使えますか？",
+            client=fake_client,
+        )
+
+    assert result["answer"] == (
+        "I could not find that information."
+    )
+    assert result["sources"] == []
+
+    fake_client.converse.assert_called_once()
