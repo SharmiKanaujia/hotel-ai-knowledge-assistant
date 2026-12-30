@@ -7,9 +7,35 @@ from retrieval.loader import load_documents
 from retrieval.chunker import chunk_documents
 
 
+
 def tokenize(text: str) -> list[str]:
-    """Convert text into lowercase searchable words."""
-    return re.findall(r"[a-z0-9]+", text.lower())
+    """Tokenize English words and Japanese character sequences."""
+    text = text.lower()
+
+    parts = re.findall(
+        r"[a-z0-9]+|[ぁ-んァ-ヶー一-龯々]+",
+        text,
+    )
+
+    tokens = []
+
+    for part in parts:
+        if re.fullmatch(r"[a-z0-9]+", part):
+            # Preserve existing English behavior.
+            tokens.append(part)
+            continue
+
+        # Preserve the full Japanese sequence.
+        tokens.append(part)
+
+        # Character n-grams support Japanese text
+        # without requiring spaces between words.
+        for n in (2, 3):
+            for i in range(len(part) - n + 1):
+                tokens.append(part[i:i + n])
+
+    return tokens
+
 
 
 def search_keyword(

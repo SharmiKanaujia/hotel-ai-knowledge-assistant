@@ -80,8 +80,15 @@ Do not add suggestions or extra information that
 is not supported by the hotel knowledge.
 
 
-If the information is unavailable, reply:
+For supported questions, respond in the same language as the guest.
+If the guest asks in Japanese, answer in Japanese using
+only the facts found in the hotel knowledge.
+
+If the information is unavailable, reply exactly:\n
 "I could not find that information."
+
+Use this exact English refusal sentence for unsupported
+questions regardless of the guest's language.
 
 HOTEL KNOWLEDGE:
 {context}
