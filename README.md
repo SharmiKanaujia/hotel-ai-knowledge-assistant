@@ -544,6 +544,73 @@ Tests verify:
   necessary.
 
 
+## Multilingual RAG Evaluation
+
+The assistant supports configurable embedding models,
+hybrid retrieval, and English/Japanese hotel questions.
+
+### Embedding Models
+
+| Model | English Hybrid MRR@3 (18 cases) | Notes |
+|---|---:|---|
+| BAAI/bge-small-en-v1.5 | 1.000 | Current default |
+| paraphrase-multilingual-MiniLM-L12-v2 | 0.778 | Lightweight multilingual candidate |
+| intfloat/multilingual-e5-large | 1.000 | Promising multilingual candidate |
+
+These results come from two small English retrieval
+datasets (10 golden cases and 8 challenge cases).
+They are not production-scale accuracy estimates.
+
+E5 Large requires significantly more local model
+storage and memory than the smaller candidates.
+Its suitability for production deployment remains
+under evaluation.
+
+### Live AWS Bedrock Evaluation
+
+Configuration:
+- Embedding: multilingual-e5-large
+- Retrieval: Hybrid
+- LLM: Amazon Nova Lite
+- Region: ap-southeast-2
+
+Observed results:
+- 2/2 supported Japanese questions answered correctly.
+- 6/6 unsupported English/Japanese questions refused.
+- 6/6 refusals returned empty source lists.
+- Bedrock inference latency ranged from
+  approximately 0.82 to 6.73 seconds.
+
+These results describe eight observed inference
+calls, not a guarantee against hallucinations.
+
+### Grounding and Source Attribution
+
+The system instructs the LLM to answer using only
+retrieved hotel knowledge and to refuse unsupported
+questions.
+
+The API's `sources` field represents retrieved
+context documents, not independently verified
+claim-level citations.
+
+When the model returns the configured refusal,
+the application clears the source list.
+
+### Limitations
+
+- Embedding similarity alone cannot establish
+  whether sufficient evidence exists to answer.
+- E5 Large may assign high similarity scores to
+  documents unrelated to unsupported questions.
+- The live evaluation dataset is small.
+- Source attribution is not claim-level verification.
+- Model resource usage, prefix handling, and
+  broader multilingual evaluations need further
+  validation before production deployment.
+
+
+
 **Phase 2 hardening target:** January 15, 2027.
 
 
