@@ -1,65 +1,95 @@
 # Hotel AI Knowledge Assistant
 
-**A cloud-deployed Retrieval-Augmented Generation (RAG) application built with FastAPI, Amazon Bedrock, Docker, AWS Lambda, and Terraform.**
+A FastAPI-based AI engineering project combining retrieval-augmented
+generation (RAG), Amazon Bedrock, MCP tool calling, tenant-scoped
+hotel knowledge, and multilingual evaluation.
 
-This project demonstrates how to design, build, test, and deploy a generative AI application that answers hotel-related questions using a document-based knowledge base.
+The application demonstrates how hotel information can be retrieved,
+used to ground LLM responses, and exposed through authenticated APIs.
 
-Instead of relying only on predefined answers, the application retrieves relevant hotel information and uses **Amazon Nova Lite** through Amazon Bedrock to generate grounded responses with source-document references.
+## Key Engineering Results
 
-## Project Highlights
+| Area | Verified result |
+|---|---|
+| Automated tests | 256 passed, 2 expected failures (local) |
+| English retrieval | Hybrid MRR@3: 1.000 across 18 test questions |
+| Live multilingual evaluation | 8/8 expected behaviors observed |
+| Tenant isolation | Automated authorization and retrieval tests |
+| Bedrock reliability | Retry and optional fallback implemented |
+| AWS deployment | Lambda, API Gateway, IAM and Terraform |
+| CI | Pytest, Docker and security workflows |
 
-- Python REST API developed with FastAPI
-- Hotel FAQ knowledge base and semantic document retrieval
-- Retrieval-Augmented Generation (RAG) with FastEmbed
-- Generative AI integration using Amazon Bedrock Converse API
-- Amazon Nova Lite foundation model
-- Docker containerization with a bundled embedding model
-- Serverless deployment using AWS Lambda and Lambda Web Adapter
-- Amazon API Gateway with AWS IAM authentication
-- Infrastructure as Code using Terraform
-- Amazon ECR container image storage
-- CloudWatch logging and retention
-- API throttling and model-specific IAM permissions
-- Automated testing with Pytest
+These results represent development and evaluation evidence,
+not production-scale performance guarantees.
 
 ## Architecture
 
+The repository implements multiple API workflows. The following
+diagram shows the live RAG request path:
+
 ```text
-        Authenticated Client
-                |
-                | HTTPS + AWS SigV4
-                v
-        Amazon API Gateway
-                |
-                v
-             AWS Lambda
-          (Docker Container)
-                |
-                v
-          FastAPI Backend
-                |
-                v
-         RAG Orchestration
-                |
-                v
-       Semantic Document Retrieval
-          (FastEmbed Model)
-                |
-                v
-       Retrieved Hotel Documents
-                |
-                v
-        Amazon Bedrock
-        (Amazon Nova Lite)
-                |
-                v
-        Generated Answer
-        + Source References
+Authenticated Client
+        |
+        v
+Amazon API Gateway
+        |
+        v
+AWS Lambda / FastAPI
+        |
+        v
+Request Validation
+and Server-Side Tenant Authorization
+        |
+        v
+RAG Pipeline
+        |
+        +---------------------------+
+        |                           |
+        v                           v
+Semantic Retrieval             BM25 Retrieval
+        |                           |
+        +-------------+-------------+
+                      |
+                      v
+           Hybrid Fusion (Opt-in)
+             + Reranking
+                      |
+                      v
+          Retrieved Hotel Context
+                      |
+                      v
+        Amazon Bedrock / Nova Lite
+                      |
+                      v
+              Grounded Answer
+           + Retrieved Sources
 ```
 
-**Infrastructure:** Terraform manages the main application resources, including Lambda, API Gateway, ECR, S3, IAM and CloudWatch.
+Semantic retrieval remains the default. Hybrid retrieval is
+configurable and was evaluated locally.
 
-**Deployment region:** AWS Sydney (`ap-southeast-2`), used as the project's development environment.
+MCP tool calling and constrained Code Mode experiments are
+additional workflows, not steps in every RAG request.
+
+## Deployment Status
+
+- **AWS deployment:** Docker-based Lambda, API Gateway and IAM
+  authentication were tested.
+- **Implemented in code:** Hybrid RAG, tenant-scoped retrieval,
+  Bedrock observability, retries, fallback and multilingual support.
+- **Evaluated locally or through development AWS calls:** E5 Large,
+  hybrid retrieval quality and multilingual Bedrock responses.
+- **Not yet established as production deployment:** The complete
+  latest multilingual and hybrid configuration at operational scale.
+
+The AWS development region is `ap-southeast-2`.
+
+## Technology Highlights
+
+Python, FastAPI, Docker, Terraform, AWS Lambda, API Gateway,
+Amazon Bedrock, Boto3, FastEmbed, BM25, reciprocal rank fusion,
+MCP, Code Mode, Pytest and GitHub Actions.
+```
 
 ## How RAG Works
 
@@ -156,6 +186,24 @@ http://127.0.0.1:8000/docs
 
 For local development, use the FAQ endpoint without enabling live Bedrock inference unless AWS credentials and model permissions are configured.
 
+## Continuous Integration and Security Checks
+
+GitHub Actions provides the following automated checks:
+
+| Workflow | Trigger | Purpose |
+|---|---|---|
+| [Python Tests](.github/workflows/tests.yml) | Pull requests and pushes to `main` | Run automated pytest checks |
+| [Docker Build and Smoke Test](.github/workflows/docker-build.yml) | Pull requests and manual runs | Build and smoke-test the application container |
+| [Terraform Checks](.github/workflows/terraform-ci.yml) | Infrastructure-related pull requests and manual runs | Validate Terraform configuration |
+| [ZAP Security Scan](.github/workflows/zap-baseline.yml) | Pull requests and manual runs | Run baseline web security checks |
+
+The Python test workflow runs automatically on `main`.
+Docker, Terraform, and ZAP workflows do not automatically run
+on every push to `main`.
+
+Workflow execution history is available in
+[GitHub Actions](https://github.com/SharmiKanaujia/hotel-ai-knowledge-assistant/actions).
+
 ## Running Tests
 
 Run the Python test suite:
@@ -168,7 +216,12 @@ The repository includes tests for backend functionality and RAG behavior. Some f
 
 ## AWS Deployment
 
-The application is deployed as a Docker-based AWS Lambda function using Amazon ECR and Lambda Web Adapter.
+The Phase 1 application was deployed as a Docker-based AWS Lambda
+function using Amazon ECR and Lambda Web Adapter. This deployment
+validated the AWS infrastructure and IAM-authenticated API access.
+The latest Phase 2 features, including hybrid retrieval, tenant-scoped
+RAG, and multilingual embeddings, have not yet been verified in the
+deployed AWS environment.
 
 Terraform configuration is located in:
 
@@ -333,7 +386,10 @@ python -m evaluations.benchmark_retrieval_latency
 - The Hit Rate@3 metric does not demonstrate perfect answer correctness.
 - The current hybrid implementation requires semantic relevance before admitting keyword matches.
 - The reranker is rule-based rather than a cross-encoder model.
-- Final Bedrock answer quality, multilingual retrieval, tenant-scoped RAG document isolation, and production latency require additional validation.
+- Initial multilingual Bedrock answer evaluation and tenant-scoped RAG
+  isolation tests are complete, but larger evaluation datasets,
+  deployed-environment verification, and production-scale latency
+  testing remain outstanding.
 - No general performance advantage is claimed from these limited experiments.
 
 
@@ -353,15 +409,32 @@ Phase 2 expands the project beyond basic RAG into secure AI workflows and measur
 - Retrieval quality and local latency evaluations
 - Automated security and regression tests
 
-### Remaining Improvements
 
-- Failure-aware benchmark reporting
-- Token usage, cost, and latency observability
-- Model retry and fallback in the main RAG path
-- Japanese multilingual retrieval
-- Tenant isolation for RAG documents
-- End-to-end answer-quality evaluation
-- Production validation of the hybrid retrieval strategy
+### Completed Phase 2 Enhancements
+
+- Tenant-aware MCP hotel tools and authorization.
+- Bedrock tool calling and constrained Code Mode workflows.
+- Hybrid semantic + BM25 retrieval with RRF and reranking.
+- Structured Bedrock token, latency, and cost-estimate metrics.
+- Retry handling and optional model fallback.
+- Tenant-scoped RAG document retrieval and API enforcement.
+- Configurable multilingual embeddings and Japanese BM25.
+- Automated regression, security, and grounding tests.
+- Live English/Japanese Bedrock answer evaluation.
+
+### Remaining Production Hardening
+
+The planned Phase 2 implementation is complete.
+The following improvements are tracked for Phase 3:
+
+- Verify deployment of the latest hybrid, tenant-scoped,
+  and multilingual features in the AWS environment.
+- Expand answer-quality and multilingual evaluation datasets.
+- Improve source attribution beyond retrieved-document lists.
+- Add CloudWatch alarms, dashboards, and failure metrics.
+- Benchmark model memory, latency, concurrency, and costs.
+- Develop a scalable hotel knowledge ingestion/update process.
+- Extend production security and operational validation.
 
 
 ## Bedrock Inference Observability
@@ -611,7 +684,9 @@ the application clears the source list.
 
 
 
-**Phase 2 hardening target:** January 15, 2027.
+**Project status:** Phase 1 and Phase 2 implementation completed.
+Phase 3 focuses on deployment verification, production hardening,
+expanded evaluation, and operational readiness.
 
 
 **Repository:** https://github.com/SharmiKanaujia/hotel-ai-knowledge-assistant
