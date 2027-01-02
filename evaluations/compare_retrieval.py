@@ -7,10 +7,9 @@ from retrieval.hybrid import search_hybrid
 from retrieval.reranker import rerank_chunks
 
 
-DATASET_PATH = (
-    Path(sys.argv[1])
-    if len(sys.argv) > 1
-    else Path("evaluations/chunk_golden_dataset.json")
+DEFAULT_DATASET_PATH = (
+    Path(__file__).resolve().parent
+    / "chunk_golden_dataset.json"
 )
 TOP_K = 3
 
@@ -36,8 +35,14 @@ def evaluate_results(results, expected_ids):
 
 
 def main():
+    dataset_path = (
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else DEFAULT_DATASET_PATH
+    )
+
     dataset = json.loads(
-        DATASET_PATH.read_text(encoding="utf-8")
+        dataset_path.read_text(encoding="utf-8")
     )
     cases = dataset["cases"]
 
