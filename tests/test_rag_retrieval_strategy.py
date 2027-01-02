@@ -152,29 +152,24 @@ def test_hybrid_rag_does_not_cite_unsupported_answer():
     bedrock.converse.assert_called_once()
 
 
-def test_generate_answer_defaults_to_semantic():
-    with (
-        patch.dict("os.environ", {}, clear=False),
-        patch(
-            "rag.llm.prepare_rag",
-            return_value={
-                "question": "Where can I park?",
-                "context": "",
-                "prompt": "",
-                "sources": [],
-            },
-        ) as prepare_mock,
-    ):
-        import os
-        os.environ.pop("RAG_RETRIEVAL_MODE", None)
+def test_generate_answer_defaults_to_semantic(monkeypatch):
+    monkeypatch.delenv("RAG_RETRIEVAL_MODE", raising=False)
 
+    with patch(
+        "rag.llm.prepare_rag",
+        return_value={
+            "question": "Where can I park?",
+            "context": "",
+            "prompt": "",
+            "sources": [],
+        },
+    ) as prepare_mock:
         result = generate_answer("Where can I park?")
 
     prepare_mock.assert_called_once_with(
         "Where can I park?"
     )
     assert result["sources"] == []
-
 
 def test_generate_answer_rejects_invalid_retrieval_mode():
     with (

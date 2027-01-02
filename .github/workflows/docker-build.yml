@@ -3,6 +3,9 @@ name: Docker Build and Smoke Test
 
 on:
   pull_request:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -43,10 +46,22 @@ jobs:
 
       - name: Test hotel API
         run: |
-          curl -fsS \
+          response=$(curl -fsS \
             -X POST http://127.0.0.1:8000/ask \
             -H "Content-Type: application/json" \
-            -d '{"question":"What time is check-in?"}'
+            -d '{"question":"What time is check-in?"}')
+
+          echo "$response"
+
+          echo "$response" | python -c '
+          import json
+          import sys
+
+          data = json.load(sys.stdin)
+          assert isinstance(data, dict), "Expected JSON object"
+          assert isinstance(data.get("answer"), str), "Missing answer"
+          assert data["answer"].strip(), "Empty answer"
+          '
 
       - name: Show container logs
         if: always()
